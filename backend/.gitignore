@@ -1,0 +1,7 @@
+# Backend dependencies
+/node_modules/
+
+# Backend secrets and local configuration
+/.env
+/.env.*
+!/.env.example
