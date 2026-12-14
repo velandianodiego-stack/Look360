@@ -1,4 +1,5 @@
 require('./config/env');
+const path = require('path');
 
 const express = require('express');
 const cors = require('cors');
@@ -10,7 +11,16 @@ const AppError = require('./utils/appError');
 
 const app = express();
 
-app.use(helmet());
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+      'img-src': ["'self'", 'data:', 'https:', 'http:'],
+      // Solo fuerza HTTPS si la app está detrás de HTTPS (paso 12)
+      'upgrade-insecure-requests': process.env.USE_HTTPS === 'true' ? [] : null,
+    },
+  },
+}));
 app.use(cors({
   origin: process.env.FRONTEND_URL,
   methods: ['GET', 'POST', 'PATCH', 'DELETE'],
@@ -38,6 +48,11 @@ app.use('/api/devoluciones', require('./routes/devoluciones.routes'));
 app.use('/api/pagos', require('./routes/pagos.routes'));
 
 app.get('/api/health', (req, res) => res.json({ status: 'OK', message: 'LOOK 360 API funcionando' }));
+
+// Frontend compilado (React)
+const dist = path.join(__dirname, '..', '..', 'dist');
+app.use(express.static(dist));
+app.get(/^\/(?!api).*/, (req, res) => res.sendFile(path.join(dist, 'index.html')));
 
 app.use((req, res) => res.status(404).json({ message: 'Endpoint no encontrado' }));
 
